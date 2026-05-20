@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Red de Relaciones: El Espacio como Emergencia</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        anahuac: '#FF6B00',
+                        'anahuac-dark': '#cc5500',
+                        darkbg: '#09090b',
+                        panel: '#18181b',
+                        bordercolor: '#27272a',
+                        neoncyan: '#00e5ff',
+                        neonamber: '#ffb300'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { margin: 0; background-color: #09090b; color: #e4e4e7; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; border-radius: 0.5rem; background: radial-gradient(circle at center, #111116 0%, #050505 100%); cursor: grab; }
+        canvas:active { cursor: grabbing; }
+        
+        /* Botones de Pestañas */
+        .tab-btn { transition: all 0.3s ease; border: 1px solid transparent; }
+        .tab-btn.active { background-color: #FF6B00; color: #000; box-shadow: 0 0 15px rgba(255, 107, 0, 0.4); border-color: #FF6B00; font-weight: bold; }
+        .tab-btn:hover:not(.active) { border-color: #FF6B00; color: #FF6B00; }
+        
+        /* Controles Deslizantes (Sliders) */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]:disabled::-webkit-slider-thumb { background: #52525b; box-shadow: none; cursor: not-allowed; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #FF6B00; cursor: pointer; margin-top: -6px; box-shadow: 0 0 10px #FF6B00; transition: background 0.3s; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #3f3f46; border-radius: 2px; }
+
+        /* Interruptor (Toggle) */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #3f3f46; transition: .4s; border-radius: 24px; }
+        .slider-toggle:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider-toggle { background-color: #ffb300; box-shadow: 0 0 10px #ffb300; }
+        input:checked + .slider-toggle:before { transform: translateX(20px); }
+
+        /* Filtro de Advertencia */
+        #epistemological-warning {
+            opacity: 0; pointer-events: none; transform: translateY(20px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #epistemological-warning.show {
+            opacity: 1; pointer-events: auto; transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col p-4 gap-4 relative">
+
+    <div id="epistemological-warning" class="absolute inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/60">
+        <div class="bg-yellow-950/90 border-2 border-neonamber p-8 rounded-xl shadow-[0_0_40px_rgba(255,179,0,0.4)] max-w-3xl text-center">
+            <div class="text-5xl mb-4">🛡️</div>
+            <h2 class="text-2xl font-bold text-neonamber uppercase tracking-widest mb-4">Demarcación Epistemológica</h2>
+            <p class="text-gray-200 text-lg leading-relaxed mb-6">
+                La <strong>no-separabilidad cuántica</strong> es una propiedad objetiva de los sistemas físicos materiales coordinados. <br><br>
+                <span class="text-white font-bold">No es un canal místico que transporta pensamientos, telepatía, intenciones ni energías de la conciencia humana.</span> <br><br>
+                Las leyes del universo unen a la materia en un tejido relacional, pero no responden a los deseos solipsistas del observador. Evitemos el salto de la física rigurosa al misticismo pseudocientífico.
+            </p>
+            <button onclick="document.getElementById('filter-toggle').click()" class="px-6 py-2 bg-neonamber text-black font-bold uppercase rounded hover:bg-yellow-400 transition shadow-[0_0_15px_rgba(255,179,0,0.5)]">
+                Entendido, regresar a la física
+            </button>
+        </div>
+    </div>
+
+    <header class="flex-none flex flex-col md:flex-row justify-between items-center border-b border-bordercolor pb-4 gap-4 z-10">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-light tracking-wide text-anahuac uppercase">La Red de Relaciones</h1>
+            <p class="text-zinc-400 text-sm mt-1">El Espacio como Emergencia Estructural</p>
+        </div>
+        <div class="flex gap-2 bg-panel p-1 border border-bordercolor rounded-lg">
+            <button onclick="setMode(1)" id="btn-m1" class="tab-btn active px-4 py-2 rounded text-sm">Modo 1: Contenedor Pasivo</button>
+            <button onclick="setMode(2)" id="btn-m2" class="tab-btn px-4 py-2 rounded text-sm">Modo 2: Red Relacional</button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row gap-4 min-h-0 z-10">
+        
+        <section class="flex-1 relative rounded-lg border border-bordercolor shadow-2xl overflow-hidden">
+            <canvas id="simCanvas"></canvas>
+            
+            <div id="holism-label" class="absolute top-4 left-4 bg-black/60 border border-neoncyan px-4 py-2 rounded-lg hidden">
+                <span class="text-[10px] text-gray-400 uppercase tracking-widest block mb-1">Métrica Topológica Emergente</span>
+                <span class="text-neoncyan font-bold tracking-wide">Distancia Real de Interacción: <span class="text-white">CERO (Co-presencia Absoluta)</span></span>
+            </div>
+
+            <div id="classical-label" class="absolute top-4 left-4 bg-black/60 border border-gray-600 px-4 py-2 rounded-lg">
+                <span class="text-[10px] text-gray-400 uppercase tracking-widest block mb-1">Paradigma Newtoniano</span>
+                <span class="text-gray-300 font-bold tracking-wide">Distancia Insuperable y Aislamiento Objetivo</span>
+            </div>
+        </section>
+
+        <aside class="flex-none w-full md:w-80 bg-panel border border-bordercolor rounded-lg p-6 flex flex-col gap-8 overflow-y-auto">
+            
+            <h2 class="text-sm uppercase tracking-widest text-zinc-500 font-bold border-b border-bordercolor pb-2">Variables Metafísicas</h2>
+
+            <div class="flex flex-col gap-3">
+                <label class="text-xs uppercase tracking-widest text-zinc-300 font-bold flex justify-between">
+                    Frecuencia de Interacción
+                </label>
+                <input type="range" id="freq-slider" min="1" max="100" value="10">
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <label class="text-xs uppercase tracking-widest text-zinc-300 font-bold flex justify-between">
+                    Intensidad del Vínculo
+                </label>
+                <input type="range" id="intensity-slider" min="0" max="100" value="0">
+            </div>
+
+            <div class="flex flex-col gap-3 bg-zinc-900/80 p-5 rounded-lg border border-yellow-900/50 mt-auto shadow-inner">
+                <label class="text-xs uppercase tracking-widest text-neonamber font-bold flex items-center justify-between">
+                    Filtro Crítico
+                    <label class="switch">
+                        <input type="checkbox" id="filter-toggle" onchange="toggleFilter()">
+                        <span class="slider-toggle"></span>
+                    </label>
+                </label>
+                <p class="text-[11px] text-gray-400 leading-relaxed mt-1">Activar para desarmar la pseudociencia y el misticismo cuántico en las aulas.</p>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="flex-none bg-panel border-l-4 border-anahuac rounded-lg shadow-lg p-6 min-h-[140px] z-10 flex flex-col justify-center">
+        <h3 class="text-xs text-anahuac uppercase tracking-widest font-bold mb-2">Bitácora de Reflexión Filosófica</h3>
+        <p id="didactic-text" class="text-gray-300 text-sm md:text-base leading-relaxed">
+            </p>
+    </footer>
+
+    <script>
+        // --- Datos Didácticos ---
+        const TEXT_MODE_1 = "Perspectiva de Newton y el Sentido Común: El espacio es una caja vacía absoluta donde las cosas se colocan. Si dos objetos están lejos en el contenedor, son completamente independientes. La distancia es un hecho fundamental e insuperable. Por más que intentes alterar sus variables de interacción, están existencialmente desconectados.";
+        const TEXT_MODE_2 = "Perspectiva Relacional y No-Separabilidad: El espacio no existe antes que las relaciones. Las entidades cuánticas entrelazadas constituyen un único sistema indivisible. La distancia macroscópica es una ilusión de nuestra escala; en el nivel fundamental de la realidad, estar 'cerca' o 'lejos' depende únicamente de la densidad de tus conexiones. Si interactúan, son co-presentes.";
+
+        // --- Elementos DOM ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const didacticText = document.getElementById('didactic-text');
+        const holismLabel = document.getElementById('holism-label');
+        const classicalLabel = document.getElementById('classical-label');
+        
+        const freqSlider = document.getElementById('freq-slider');
+        const intensitySlider = document.getElementById('intensity-slider');
+        const filterToggle = document.getElementById('filter-toggle');
+        const warningModal = document.getElementById('epistemological-warning');
+
+        let W, H;
+        let mode = 1; // 1: Sustancialismo, 2: Relacionalismo
+        let time = 0;
+        let animationFrameId;
+
+        // --- Nodos de Entidad ---
+        let nodeA = { x: 0, y: 0, radius: 25, color: '#FF6B00', label: "Entidad A" };
+        let nodeB = { x: 0, y: 0, radius: 25, color: '#00e5ff', label: "Entidad B" };
+        let initialDistX = 0;
+        let initialDistY = 0;
+
+        // Variables de interacción (Drag)
+        let isDragging = false;
+        let draggedNode = null;
+
+        // Inicialización y Resize
+        function resize() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            W = canvas.width;
+            H = canvas.height;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            
+            // Posicionar nodos en esquinas opuestas inicialmente
+            resetNodes();
+        }
+        window.addEventListener('resize', resize);
+
+        function resetNodes() {
+            const w = W / window.devicePixelRatio;
+            const h = H / window.devicePixelRatio;
+            nodeA.x = w * 0.15;
+            nodeA.y = h * 0.2;
+            nodeB.x = w * 0.85;
+            nodeB.y = h * 0.8;
+            
+            initialDistX = nodeB.x - nodeA.x;
+            initialDistY = nodeB.y - nodeA.y;
+        }
+
+        // --- Controladores de UI ---
+        function setMode(m) {
+            mode = m;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-m${m}`).classList.add('active');
+
+            if (mode === 1) {
+                didacticText.innerText = TEXT_MODE_1;
+                classicalLabel.style.display = 'block';
+                holismLabel.style.display = 'none';
+                // Bloquear sliders visualmente en modo 1 para enfatizar el aislamiento
+                freqSlider.disabled = true;
+                intensitySlider.disabled = true;
+                canvas.style.cursor = 'not-allowed';
+            } else {
+                didacticText.innerText = TEXT_MODE_2;
+                classicalLabel.style.display = 'none';
+                holismLabel.style.display = 'block';
+                freqSlider.disabled = false;
+                intensitySlider.disabled = false;
+                canvas.style.cursor = 'grab';
+            }
+            resetNodes();
+        }
+
+        function toggleFilter() {
+            if (filterToggle.checked) {
+                warningModal.classList.add('show');
+            } else {
+                warningModal.classList.remove('show');
+            }
+        }
+
+        // --- Interacción con el Canvas (Mouse/Touch) ---
+        function getMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: evt.clientX - rect.left,
+                y: evt.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (mode === 1) return; // En modo 1 son inamovibles (Rígidos)
+            const mousePos = getMousePos(e);
+            
+            // Detectar click en Nodo A o B
+            if (Math.hypot(mousePos.x - nodeA.x, mousePos.y - nodeA.y) < nodeA.radius + 10) {
+                isDragging = true;
+                draggedNode = nodeA;
+            } else if (Math.hypot(mousePos.x - nodeB.x, mousePos.y - nodeB.y) < nodeB.radius + 10) {
+                isDragging = true;
+                draggedNode = nodeB;
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDragging || mode === 1) return;
+            const mousePos = getMousePos(e);
+            
+            if (draggedNode === nodeA) {
+                // Movimiento Holístico (No-separabilidad): B se mueve idénticamente a A
+                let dx = mousePos.x - nodeA.x;
+                let dy = mousePos.y - nodeA.y;
+                nodeA.x = mousePos.x;
+                nodeA.y = mousePos.y;
+                nodeB.x += dx;
+                nodeB.y += dy;
+            } else if (draggedNode === nodeB) {
+                // Holismo inverso
+                let dx = mousePos.x - nodeB.x;
+                let dy = mousePos.y - nodeB.y;
+                nodeB.x = mousePos.x;
+                nodeB.y = mousePos.y;
+                nodeA.x += dx;
+                nodeA.y += dy;
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            draggedNode = null;
+        });
+
+        // --- Motor de Renderizado ---
+        function draw() {
+            const w = W / window.devicePixelRatio;
+            const h = H / window.devicePixelRatio;
+            
+            ctx.clearRect(0, 0, w, h);
+            time += 0.05;
+
+            // Obtener valores de los sliders
+            let intensity = mode === 2 ? parseInt(intensitySlider.value) : 0;
+            let freq = mode === 2 ? parseInt(freqSlider.value) : 0;
+
+            // --- FONDO Y ENTORNO ---
+            if (mode === 1) {
+                // Fondo pasivo (Contenedor vacío Newtoniano)
+                ctx.strokeStyle = '#1f1f22';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for(let i=0; i<w; i+=40) { ctx.moveTo(i, 0); ctx.lineTo(i, h); }
+                for(let i=0; i<h; i+=40) { ctx.moveTo(0, i); ctx.lineTo(w, i); }
+                ctx.stroke();
+            }
+
+            // --- LÍNEAS DE RELACIÓN / DISTANCIA ---
+            if (mode === 1) {
+                // Modo 1: Regla rígida de separación clásica
+                ctx.strokeStyle = '#52525b';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([10, 10]);
+                ctx.beginPath();
+                ctx.moveTo(nodeA.x, nodeA.y);
+                ctx.lineTo(nodeB.x, nodeB.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Texto de distancia rígida
+                let midX = (nodeA.x + nodeB.x) / 2;
+                let midY = (nodeA.y + nodeB.y) / 2;
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(midX - 70, midY - 15, 140, 30);
+                ctx.fillStyle = '#a1a1aa';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText("SEPARACIÓN: 10,000 KM", midX, midY);
+
+            } else {
+                // Modo 2: Lazos Relacionales
+                if (intensity > 0) {
+                    // Dibujar múltiples cuerdas cuánticas dependiendo de la intensidad
+                    let numStrings = Math.floor(intensity / 10) + 1;
+                    
+                    ctx.shadowBlur = intensity * 0.2;
+                    ctx.shadowColor = '#00e5ff';
+
+                    for (let i = 0; i < numStrings; i++) {
+                        let offset = (i - numStrings/2) * (100 / (intensity+1)); // Amplitud del lazo
+                        
+                        // Oscilación de la curva basada en la frecuencia
+                        let phase = time * (freq * 0.05) + i;
+                        let curveOffset = Math.sin(phase) * offset;
+
+                        ctx.beginPath();
+                        ctx.moveTo(nodeA.x, nodeA.y);
+                        
+                        // Curva de Bezier para representar la fluidez del entrelazamiento
+                        let cpX = (nodeA.x + nodeB.x) / 2 - (nodeA.y - nodeB.y) * curveOffset * 0.005;
+                        let cpY = (nodeA.y + nodeB.y) / 2 + (nodeA.x - nodeB.x) * curveOffset * 0.005;
+                        
+                        ctx.quadraticCurveTo(cpX, cpY, nodeB.x, nodeB.y);
+
+                        // Gradiente de energía
+                        let grad = ctx.createLinearGradient(nodeA.x, nodeA.y, nodeB.x, nodeB.y);
+                        grad.addColorStop(0, 'rgba(255, 107, 0, 0.8)');
+                        grad.addColorStop(0.5, `rgba(0, 229, 255, ${intensity/100})`);
+                        grad.addColorStop(1, 'rgba(0, 229, 255, 0.8)');
+                        
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 1 + (intensity * 0.05);
+                        ctx.stroke();
+
+                        // Pulsos de Luz viajando por la curva (Co-presencia)
+                        let pulseT = (time * (freq * 0.02) + (i*0.3)) % 1;
+                        // Fórmula cuadrática para obtener punto en la curva
+                        let px = Math.pow(1-pulseT, 2)*nodeA.x + 2*(1-pulseT)*pulseT*cpX + Math.pow(pulseT, 2)*nodeB.x;
+                        let py = Math.pow(1-pulseT, 2)*nodeA.y + 2*(1-pulseT)*pulseT*cpY + Math.pow(pulseT, 2)*nodeB.y;
+                        
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath();
+                        ctx.arc(px, py, 3 + (intensity*0.02), 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                    ctx.shadowBlur = 0;
+
+                    // Etiqueta Conceptual
+                    let midX = (nodeA.x + nodeB.x) / 2;
+                    let midY = (nodeA.y + nodeB.y) / 2;
+                    ctx.fillStyle = '#18181b';
+                    ctx.fillRect(midX - 80, midY - 15, 160, 30);
+                    ctx.fillStyle = '#00e5ff';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.fillText("ENTRELAZAMIENTO HOLÍSTICO", midX, midY);
+                }
+            }
+
+            // --- DIBUJO DE ENTIDADES (NODOS) ---
+            [nodeA, nodeB].forEach(node => {
+                ctx.save();
+                
+                // Efecto de aura si están entrelazados en Modo 2
+                if (mode === 2 && intensity > 0) {
+                    ctx.shadowBlur = 30;
+                    ctx.shadowColor = node.color;
+                    // Aura pulsante
+                    let aura = node.radius + Math.sin(time * 3) * (intensity*0.1);
+                    ctx.fillStyle = node.color.replace(')', ', 0.2)').replace('rgb', 'rgba');
+                    ctx.beginPath(); ctx.arc(node.x, node.y, aura, 0, Math.PI*2); ctx.fill();
+                }
+
+                // Esfera principal
+                ctx.fillStyle = '#18181b';
+                ctx.strokeStyle = node.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.radius, 0, Math.PI*2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Brillo interior
+                ctx.fillStyle = node.color;
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.radius * 0.4, 0, Math.PI*2);
+                ctx.fill();
+
+                // Etiqueta del nodo
+                ctx.fillStyle = '#e4e4e7';
+                ctx.font = 'bold 12px Tahoma';
+                ctx.textAlign = 'center';
+                ctx.fillText(node.label, node.x, node.y - node.radius - 15);
+
+                ctx.restore();
+            });
+
+            requestAnimationFrame(draw);
+        }
+
+        // --- Inicio ---
+        resize();
+        setMode(1);
+        draw();
+
+    </script>
+</body>
+</html>
